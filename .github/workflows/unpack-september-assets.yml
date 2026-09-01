@@ -1,0 +1,41 @@
+name: Unpack September LinkedIn Assets
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'incoming/seqrite-linkedin-assets-2026-09.zip'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seqrite-linkedin-assets-unpack
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Unpack approved LinkedIn assets
+        run: |
+          unzip -o incoming/seqrite-linkedin-assets-2026-09.zip -d .
+          rm -f incoming/seqrite-linkedin-assets-2026-09.zip
+          rmdir incoming 2>/dev/null || true
+
+      - name: Persist assets
+        run: |
+          git config user.name "seqrite-linkedin-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit."
+            exit 0
+          fi
+          git commit -m "Add September LinkedIn visual assets [skip ci]"
+          git push
